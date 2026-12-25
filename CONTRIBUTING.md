@@ -38,4 +38,5 @@ npm run test:server
   [Apache 2.0 license](LICENSE), as the [Developer Certificate of Origin](https://developercertificate.org)
   describes. You keep your copyright.
 
-GitHub holds the checks of a first pull request until a maintainer approves them.
+The maintainer reviews and merges every pull request. GitHub holds the checks of a first one until the
+maintainer approves them.
