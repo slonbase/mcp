@@ -1,0 +1,22 @@
+{
+  "name": "slonbase-mcp",
+  "version": "0.0.0",
+  "private": true,
+  "description": "MCP server for slonbase, the open-source backend platform on PostgreSQL.",
+  "homepage": "https://slonbase.com/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/slonbase/mcp.git"
+  },
+  "bugs": "https://github.com/slonbase/mcp/issues",
+  "license": "Apache-2.0",
+  "author": "Ayesh Rodrigo",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "test": "node --test \"test/unit/*.test.mjs\"",
+    "test:server": "scripts/test-server.sh"
+  }
+}

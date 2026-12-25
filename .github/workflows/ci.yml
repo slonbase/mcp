@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # the server the tests run against, and its archive's hash from the release's SHA256SUMS
+  SLONBASE_VERSION: "2.8.3"
+  SLONBASE_SHA256: "70dfda71b6a1a0a31b7a7b3dbcd0afc95ae716e615039b991e94bc8ef0a0af4d"
+
+jobs:
+  unit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: npm audit
+
+  server:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres?sslmode=disable
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      - name: Get slonbase
+        run: |
+          mkdir -p "$RUNNER_TEMP/slonbase" && cd "$RUNNER_TEMP/slonbase"
+          archive="slonbase-${SLONBASE_VERSION}-linux-amd64.tar.gz"
+          curl --retry 5 --retry-all-errors -fsSLO "https://github.com/ayeshrodz/slonbase/releases/download/v${SLONBASE_VERSION}/${archive}"
+          echo "${SLONBASE_SHA256}  ${archive}" | sha256sum -c -
+          tar xzf "$archive"
+          echo "SLONBASE_BIN=$(find "$PWD" -name slonbase -type f)" >> "$GITHUB_ENV"
+      - run: npm run test:server
